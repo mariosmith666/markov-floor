@@ -45,7 +45,7 @@ state/                 paper book, trades.csv, risk state, floor snapshot, KILL 
 cd markov-floor
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                      # 38 tests
+python -m pytest -q                      # 56 tests
 python -m markov_floor fetch             # download + cache prices
 python -m markov_floor backtest          # v0.1 walk-forward backtest -> reports/
 python -m markov_floor research          # v0.2 selection + held-out report -> reports/v0.2/ (~2-5 min)
