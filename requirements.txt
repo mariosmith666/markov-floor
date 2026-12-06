@@ -1,0 +1,7 @@
+hmmlearn>=0.3
+numpy>=1.26
+pandas>=2.1
+matplotlib>=3.8
+requests>=2.31
+solders>=0.21   # keypair loading + tx signing (live mode only)
+pytest>=8

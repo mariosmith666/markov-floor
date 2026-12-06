@@ -1,0 +1,298 @@
+# Quant Markov Trading Floor configuration
+# Prices: GeckoTerminal (free, ~30 req/min) primary, CoinGecko (free, 365d daily) fallback.
+
+[data]
+source = "geckoterminal"      # "geckoterminal" (4h OHLCV) or "coingecko" (daily close)
+timeframe = "hour"            # geckoterminal timeframe: day | hour | minute
+aggregate = 4                 # 4h candles
+max_pages = 3                 # 1000 candles per page -> up to ~500 days of 4h bars
+cache_dir = "data"
+cache_ttl_hours = 1          # trade cycles refetch when cache is older than this
+
+[model]
+n_states = 3
+vol_window = 6                # bars for rolling volatility feature
+covariance_type = "diag"
+n_iter = 200
+seed = 7
+# position per regime, sorted by mean return (bear -> bull). Spot only: 0 = all USDC, 1 = all token.
+regime_positions = [0.0, 0.0, 1.0]
+# transition signal: require expected next-bar return (from P_next @ mu) above this many bps
+min_edge_bps = 2.0
+rebalance_band = 0.25         # skip rebalances smaller than this fraction of allocation
+
+[backtest]
+train_bars = 540              # 90 days of 4h bars
+refit_every = 42              # weekly refit
+fee_bps = 5                   # DEX/LP fee approximation per side
+slippage_bps = 15             # price impact + slippage per side
+initial_capital = 10000
+
+[execution]
+dry_run = true                # MUST stay true unless you have read README "Going live"
+live_enabled = false          # second, independent switch; both needed for live
+jupiter_base_url = "https://lite-api.jup.ag/swap/v1"
+rpc_url_env = "SOLANA_RPC_URL"          # RPC endpoint read from env
+slippage_bps = 50
+max_trade_usd = 25            # per-trade size cap
+daily_loss_limit_usd = 50     # halt trading for the UTC day after this realised+unrealised loss
+kill_switch_file = "state/KILL"
+max_pool_share = 0.002        # v0.2: a position may not exceed 0.2% of the pool's USD reserves   # if this file exists, nothing trades
+quote_mint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"   # USDC
+paper_capital_usd = 1000
+
+# Wallets. Tokens are split across wallets; v0.2+ sizing is portfolio-level (fractions of TOTAL equity).
+[[wallets]]
+name = "phantom-main"
+kind = "keypair_file"         # exported Phantom private key saved as a keypair file
+keypair_path_env = "PHANTOM_MAIN_KEYPAIR"   # env var holding the PATH to the key file
+pubkey = ""                   # optional public address, for display / dry-run quotes
+tokens = ["SOL", "JUP", "WIF", "BONK", "RAY", "JTO", "PYTH", "W", "MEW", "RENDER", "KMNO", "BOME"]
+capital_fraction = 0.6
+
+[[wallets]]
+name = "fomo-main"
+kind = "keypair_file"         # Fomo exported key, or switch to "external_signer"
+keypair_path_env = "FOMO_MAIN_KEYPAIR"
+pubkey = ""
+tokens = ["PENGU", "TRUMP", "GRASS", "MOODENG", "GOAT", "PNUT", "ACT", "ORCA", "POPCAT", "FARTCOIN", "HNT"]
+capital_fraction = 0.4
+
+# v0.3 universe: mints verified against GeckoTerminal token metadata (name, decimals, CoinGecko id) on 2026-12-03.
+# source/ticker = exchange price feed. funding_symbol = KuCoin perp used for the FUNDING feature only
+# (KMNO, ACT, HNT have no free long funding history). hl_coin is kept for reference / optional HL funding.
+# Excluded for thin on-chain liquidity (<$150k reserves or <$50k/day): TNSR, LAYER, GMT, DRIFT.
+
+[tokens.SOL]
+funding_symbol = "SOLUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "So11111111111111111111111111111111111111112"
+decimals = 9
+source = "okx"
+ticker = "SOL-USDT"
+hl_coin = "SOL"
+
+[tokens.JUP]
+funding_symbol = "JUPUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+decimals = 6
+source = "okx"
+ticker = "JUP-USDT"
+hl_coin = "JUP"
+
+[tokens.WIF]
+funding_symbol = "WIFUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+decimals = 6
+source = "okx"
+ticker = "WIF-USDT"
+hl_coin = "WIF"
+
+[tokens.BONK]
+funding_symbol = "1000BONKUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+decimals = 5
+source = "okx"
+ticker = "BONK-USDT"
+hl_coin = "kBONK"
+
+[tokens.RAY]
+funding_symbol = "RAYUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R"
+decimals = 6
+source = "okx"
+ticker = "RAY-USDT"
+
+[tokens.JTO]
+funding_symbol = "JTOUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL"
+decimals = 9
+source = "okx"
+ticker = "JTO-USDT"
+hl_coin = "JTO"
+
+[tokens.PYTH]
+funding_symbol = "PYTHUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3"
+decimals = 6
+source = "okx"
+ticker = "PYTH-USDT"
+hl_coin = "PYTH"
+
+[tokens.W]
+funding_symbol = "WUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ"
+decimals = 6
+source = "okx"
+ticker = "W-USDT"
+hl_coin = "W"
+
+[tokens.MEW]
+funding_symbol = "MEWUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5"
+decimals = 5
+source = "okx"
+ticker = "MEW-USDT"
+
+[tokens.RENDER]
+funding_symbol = "RENDERUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof"
+decimals = 8
+source = "okx"
+ticker = "RENDER-USDT"
+hl_coin = "RENDER"
+
+[tokens.KMNO]
+mint = "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS"
+decimals = 6
+source = "okx"
+ticker = "KMNO-USDT"
+
+[tokens.BOME]
+funding_symbol = "BOMEUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82"
+decimals = 6
+source = "okx"
+ticker = "BOME-USDT"
+hl_coin = "BOME"
+
+[tokens.PENGU]
+funding_symbol = "PENGUUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"
+decimals = 6
+source = "okx"
+ticker = "PENGU-USDT"
+hl_coin = "PENGU"
+
+[tokens.TRUMP]
+funding_symbol = "TRUMPUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN"
+decimals = 6
+source = "okx"
+ticker = "TRUMP-USDT"
+hl_coin = "TRUMP"
+
+[tokens.GRASS]
+funding_symbol = "GRASSUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs"
+decimals = 9
+# OKX spot only starts 2026-04, so GRASS uses the Hyperliquid PERP (basis vs spot; funding not in price)
+source = "hyperliquid"
+ticker = "GRASS"
+hl_coin = "GRASS"
+
+[tokens.MOODENG]
+funding_symbol = "MOODENGUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY"
+decimals = 6
+source = "okx"
+ticker = "MOODENG-USDT"
+hl_coin = "MOODENG"
+
+[tokens.GOAT]
+funding_symbol = "GOATUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "CzLSujWBLFsSjncfkh59rUFqvafWcY5tzedWJSuypump"
+decimals = 6
+source = "okx"
+ticker = "GOAT-USDT"
+hl_coin = "GOAT"
+
+[tokens.PNUT]
+funding_symbol = "PNUTUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump"
+decimals = 6
+source = "okx"
+ticker = "PNUT-USDT"
+hl_coin = "PNUT"
+
+[tokens.ACT]
+mint = "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump"
+decimals = 6
+source = "okx"
+ticker = "ACT-USDT"
+
+[tokens.ORCA]
+funding_symbol = "ORCAUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE"
+decimals = 6
+source = "coinbase"
+ticker = "ORCA-USD"
+
+[tokens.POPCAT]
+funding_symbol = "POPCATUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr"
+decimals = 9
+source = "coinbase"
+ticker = "POPCAT-USD"
+hl_coin = "POPCAT"
+
+[tokens.FARTCOIN]
+funding_symbol = "FARTCOINUSDTM"   # KuCoin Futures perp, funding feature only
+mint = "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump"
+decimals = 6
+source = "coinbase"
+ticker = "FARTCOIN-USD"
+hl_coin = "FARTCOIN"
+
+[tokens.HNT]
+mint = "hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux"
+decimals = 8
+source = "coinbase"
+ticker = "HNT-USD"
+
+[tokens.USDC]
+mint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+decimals = 6
+
+# ------------------------------------------------------------------ v0.2 research / strategy
+[research]
+horizon = 6                     # bars for expected-return edge (24h of 4h bars)
+min_trades = 8                  # a parameter set must trade at least this often in the first half
+p_enter = [0.6, 0.7, 0.8, 0.9]
+persist_n = [1, 3, 6]
+min_hold = [0, 6, 12]
+edge_mult = [1.0, 2.0]          # >= 1: expected edge must beat the round-trip cost
+market_filter = [true, false]
+
+[research.feature_sets]         # fixed a priori; the winner is picked on the first half only
+core = ["ret", "rv6", "rv42", "volz"]
+core_mkt = ["ret", "rv6", "rv42", "volz", "sol_ret"]
+core_mkt_fund = ["ret", "rv6", "rv42", "volz", "sol_ret", "fund"]
+
+[research.sizing]
+target_vol = 0.6
+per_token_cap = 0.4
+exposure_cap = 1.0
+min_conf = 0.25
+size_band = 0.1
+
+# Strategy used by `trade` and `paper-cycle`. v0.3 values chosen by `study` as best Sharpe on the DEV period
+# (2022-01-01 .. 2026-01-01) only; 2026 was held out. NOTE: this config LOST money on the held-out period.
+[strategy]
+version = "v0.2"              # portfolio engine (v0.2+); "v0.1" = original single-token mapping
+features = ["ret", "rv6", "rv42", "volz", "sol_ret", "fund"]
+p_enter = 0.6
+persist_n = 3
+min_hold = 0
+edge_mult = 2.0
+market_filter = true
+sol_bear_max = 0.5
+exit_gap = 0.3
+
+# ------------------------------------------------------------------ v0.3 study (rolling origin)
+[research3]
+dev_start = "2022-01-01"
+holdout_start = "2026-01-01"          # everything from here on is never used for any choice
+val_windows = [["2023-07-01", "2024-01-01"], ["2024-01-01", "2024-07-01"], ["2024-07-01", "2025-01-01"],
+               ["2025-01-01", "2025-07-01"], ["2025-07-01", "2026-01-01"]]
+min_trades_per_year = 10
+p_enter = [0.6, 0.7, 0.8, 0.9]
+persist_n = [1, 3, 6]
+min_hold = [0, 6, 12]
+edge_mult = [1.0, 2.0]
+market_filter = [true, false]
+
+[research3.feature_sets]
+core = ["ret", "rv6", "rv42", "volz"]
+core_mkt = ["ret", "rv6", "rv42", "volz", "sol_ret"]
+core_fund = ["ret", "rv6", "rv42", "volz", "fund"]
+core_mkt_fund = ["ret", "rv6", "rv42", "volz", "sol_ret", "fund"]
